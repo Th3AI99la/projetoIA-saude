@@ -1,0 +1,118 @@
+@font-face {
+  font-family: Poppins;
+  src: url("app/static/fonts/poppins-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Poppins;
+  src: url("app/static/fonts/poppins-semibold.woff2") format("woff2");
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--dengue-fundo);
+  color: var(--dengue-texto);
+  font: .9rem/1.5 Poppins, sans-serif;
+}
+
+p, h1, h2, h3, h4, dl { margin: 0; }
+button, input, summary { font: inherit; }
+button, summary { cursor: pointer; }
+a { color: var(--dengue-azul); }
+:focus-visible { outline: 2px solid var(--dengue-amarelo); outline-offset: 3px; }
+
+.acesso-conteudo { position: absolute; inset-inline-start: .6rem; transform: translateY(-200%); }
+.acesso-conteudo:focus { transform: none; }
+.estrutura { display: grid; grid-template-columns: minmax(12rem, 15.5rem) minmax(0, 1fr); }
+
+#filtros {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  min-width: 0;
+  padding: 1.2rem .85rem;
+  background: #0c1726;
+  border-inline-end: 1px solid var(--dengue-borda);
+}
+
+#filtros h2 { font-size: .98rem; padding-block-end: .5rem; border-bottom: 2px solid var(--dengue-amarelo); }
+#filtros h3 { font-size: .9rem; margin-block-end: .45rem; }
+#filtros small { color: var(--dengue-secundario); font-size: .72rem; }
+.curiosidades { padding-block-start: .65rem; border-top: 1px solid var(--dengue-borda); }
+.caso { margin-block-end: .6rem; }
+.caso small { display: block; margin-block-start: .2rem; }
+#filtros button {
+  width: 100%;
+  padding: .45rem .6rem;
+  border: 1px solid var(--dengue-borda);
+  border-radius: .3rem;
+  background: #152a41;
+  color: var(--dengue-texto);
+  text-align: start;
+}
+#filtros button[aria-pressed="true"] { color: #121c2a; background: var(--dengue-amarelo); }
+
+#conteudo {
+  display: grid;
+  align-content: start;
+  gap: .7rem;
+  width: 100%;
+  margin-inline: auto;
+  padding-block-start: 1.15rem;
+}
+
+.abas { display: flex; flex-wrap: wrap; gap: .75rem; border-bottom: 1px solid var(--dengue-borda); }
+.abas button { padding: .45rem .1rem; background: transparent; border: 0; color: var(--dengue-texto); }
+.abas button[aria-selected="true"] { border-bottom: 2px solid var(--dengue-amarelo); color: var(--dengue-amarelo); }
+
+#explorar, #avaliacao { display: grid; gap: .7rem; }
+.painel-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.painel-colunas.principal { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.painel-cartao {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  min-width: 0;
+  padding: .85rem;
+  background: var(--dengue-painel);
+  border: 1px solid var(--dengue-borda);
+  border-radius: .48rem;
+}
+#resultado { display: grid; gap: .5rem; }
+#ficha:empty, #regras:empty { display: none; }
+.legenda-textual { color: var(--dengue-secundario); font-size: .78rem; line-height: 1.45; }
+.painel-cartao > *, [data-grafico] { min-width: 0; }
+[data-grafico] { width: 100%; }
+[data-grafico="historico"] { min-height: 255px; }
+[data-grafico="classes"], [data-grafico="comparacao"] { min-height: 145px; }
+[data-grafico] > .vega-embed { display: block; }
+[data-grafico] .vega-embed summary { background: #17283c; color: var(--dengue-texto); border-color: var(--dengue-borda); }
+.metrica-variacao { color: var(--dengue-secundario); font-size: .75rem; }
+
+.secao-expansivel {
+  border: 1px solid var(--dengue-borda);
+  border-radius: .35rem;
+  background: #132235;
+  padding: .5rem .65rem;
+}
+.secao-expansivel[open] > summary { margin-bottom: .5rem; }
+.secao-expansivel > :not(summary) { margin-block-end: .5rem; }
+.tabela-regras { border-collapse: collapse; width: 100%; font-size: .78rem; }
+.tabela-regras th, .tabela-regras td { text-align: start; padding: .25rem .35rem; border: 1px solid var(--dengue-borda); }
+.tabela-scroll { max-width: 100%; overflow: auto; }
+
+@container (max-width: 710px) {
+  .painel-colunas, .painel-colunas.principal { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .estrutura { grid-template-columns: minmax(0, 1fr); }
+  #filtros { border-inline-end: 0; border-bottom: 1px solid var(--dengue-borda); }
+  #conteudo { padding-block-start: .8rem; }
+}

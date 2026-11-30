@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoramento de dengue no Estado de Goiás</title>
+  <link rel="icon" href="app/static/bandeira-goias.png" type="image/png">
+  <link rel="stylesheet" href="interface/tailwind.css">
+  <link rel="stylesheet" href="painel.css">
+  <link rel="stylesheet" href="pages.css">
+  <script defer src="vendor/vega.min.js"></script>
+  <script defer src="vendor/vega-lite.min.js"></script>
+  <script defer src="vendor/vega-embed.min.js"></script>
+  <script type="module" src="pages.js"></script>
+</head>
+<body>
+  <a class="acesso-conteudo" href="#conteudo">Ir ao conteúdo</a>
+  <div class="estrutura">
+    <aside id="filtros" aria-label="Filtros e casos do relatório">
+      <h2>Explorar o estado</h2>
+      <button id="abrir-estado" type="button" aria-pressed="true">Estado de Goiás</button>
+      <div id="busca">%%BUSCA%%</div>
+      <section class="curiosidades">
+        <h3>Casos e curiosidades</h3>
+        <div id="curiosidades"></div>
+      </section>
+      <small>Os indicadores no topo resumem todo o teste de 2025.</small>
+    </aside>
+    <main id="conteudo" data-testid="stMainBlockContainer">
+      <div id="indicadores">%%INDICADORES%%</div>
+      <div role="tablist" aria-label="Seções do painel" class="abas">
+        <button id="aba-explorar" role="tab" type="button" aria-controls="explorar" aria-selected="true">Explorar município</button>
+        <button id="aba-avaliacao" role="tab" type="button" aria-controls="avaliacao" aria-selected="false" tabindex="-1">Avaliação do modelo</button>
+      </div>
+      <p id="estado-carregamento" role="status">Carregando painel…</p>
+      <section id="explorar" role="tabpanel" aria-labelledby="aba-explorar" hidden>
+        <div class="painel-colunas principal">
+          <section class="painel-cartao">
+            <div data-testid="stHeading"><h3>Mapa do Estado de Goiás</h3></div>
+            <div id="mapa">%%MAPA%%</div>
+            <div id="ficha"></div>
+          </section>
+          <section class="painel-cartao">
+            <div id="resultado"></div>
+            <div data-testid="stHeading"><h3>Notificações ao longo do tempo</h3></div>
+            <div data-grafico="historico" role="group" aria-label="Evolução semanal de notificações no território selecionado"></div>
+            <div class="dengue-legend"><span class="legenda-historico"><i></i>Histórico</span><span class="legenda-referencia"><i></i>Semana analisada</span><span class="legenda-observada"><i></i>Semana seguinte</span></div>
+            <div id="regras"></div>
+          </section>
+        </div>
+        <div class="painel-colunas">
+          <section class="painel-cartao" id="observado"></section>
+          <section class="painel-cartao" id="comparacao"></section>
+        </div>
+      </section>
+      <section id="avaliacao" role="tabpanel" aria-labelledby="aba-avaliacao" hidden>%%AVALIACAO%%</section>
+      <footer class="dengue-source">Fontes · Base didática 01_saude_dengue.csv · Malha municipal do IBGE</footer>
+    </main>
+  </div>
+</body>
+</html>
