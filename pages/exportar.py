@@ -17,6 +17,7 @@ PAGES = RAIZ / "pages"
 sys.path.insert(0, str(RAIZ))
 
 import app
+from pages.teste_ao_vivo.exportar import gerar_script
 from painel_dados import Caso, Regra, carregar_painel
 
 
@@ -277,6 +278,7 @@ def exportar(painel, destino):
         pagina = pagina.replace(f"%%{nome.upper()}%%", (app.INTERFACE / f"{nome}.html").read_text(encoding="utf-8"))
     (destino / "index.html").write_text(pagina.replace("%%AVALIACAO%%", avaliacao), encoding="utf-8")
     copiar_recursos(destino)
+    gerar_script(painel, destino / "downloads" / "testar_dengue.py")
     print(f"{len(municipios)} municípios · {len(semanas)} semanas · {len(painel.teste)} resultados exportados")
 
 

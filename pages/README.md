@@ -15,3 +15,5 @@ python -m http.server 8502 --bind 127.0.0.1 --directory 'historico/publicacao'
 Abra o [painel de prévia](http://127.0.0.1:8502/projetoIA-saude/). Na publicação, a raiz de `gh-pages` recebe o conteúdo de `historico/publicacao/projetoIA-saude`, com o `.nojekyll` gerado. O GitHub Pages publica essa branch a partir da raiz. O código-fonte do exportador fica em `pages-apresentacao`. Para atualizar a demonstração, gere uma nova saída e use o conteúdo validado em um commit de atualização em `gh-pages`.
 
 O CSV didático, os relatórios, as capturas e os insumos de treinamento ficam na cópia local. Os JSON publicados contêm os resultados agregados e os valores exibidos no painel.
+
+A exportação também gera `downloads/testar_dengue.py` com a mesma árvore, pronto para uso com a biblioteca padrão do Python. O link fica em **Avaliação do modelo**, na seção **Teste ao vivo da árvore**. [Como executar o teste](teste_ao_vivo/LEIA-ME.md)

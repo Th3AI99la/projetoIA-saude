@@ -1,0 +1,211 @@
+"""Teste executável da árvore de decisão do projeto Dengue em Goiás."""
+
+import argparse
+from datetime import date, timedelta
+import json
+import math
+import struct
+import unicodedata
+from urllib.request import urlopen
+
+
+SITE = "https://th3ai99la.github.io/projetoIA-saude/"
+ROTULOS = {0: "Sem aumento relevante", 1: "Aumento relevante"}
+MODELO = __MODELO_EXPORTADO__
+DEMONSTRACAO = __CASO_EXPORTADO__
+
+
+def segunda_feira(texto):
+    try:
+        dia = date.fromisoformat(texto)
+        if dia.isoformat() != texto or dia.weekday() != 0:
+            raise ValueError()
+        dia + timedelta(days=13)
+    except (ValueError, OverflowError):
+        raise argparse.ArgumentTypeError("informe uma segunda-feira válida no formato AAAA-MM-DD") from None
+    return dia
+
+
+def contagem(texto):
+    try:
+        valor = int(texto)
+        if valor < 0:
+            raise ValueError()
+    except ValueError:
+        raise argparse.ArgumentTypeError("a contagem deve ser um número inteiro maior ou igual a zero") from None
+    return valor
+
+
+def calcular_entradas(semana, notificacoes):
+    atual, *anteriores = notificacoes
+    media_anterior = sum(anteriores) / 4
+    return {
+        "notificacoes_semana_atual": atual,
+        **{f"notificacoes_semana_menos_{i}": total for i, total in enumerate(anteriores, 1)},
+        "semana_ano": semana.isocalendar().week,
+        "notificacoes_ultimas_4_semanas": atual + sum(anteriores[:3]),
+        "diferenca_semanal": atual - anteriores[0],
+        "razao_media_anterior": atual / (media_anterior + 1),
+    }
+
+
+def prever(semana, notificacoes):
+    entradas = calcular_entradas(semana, notificacoes)
+    # O scikit-learn converte as entradas em float32 antes de percorrer a árvore.
+    valores = [struct.unpack("=f", struct.pack("=f", float(entradas[nome])))[0] for nome in MODELO["entradas"]]
+    if not all(math.isfinite(valor) for valor in valores):
+        raise ValueError("a contagem ultrapassa o limite numérico da árvore")
+    no = 0
+    caminho = []
+    while isinstance(MODELO["nos"][no], tuple):
+        entrada, limite, esquerda, direita = MODELO["nos"][no]
+        esquerda_escolhida = valores[entrada] <= limite
+        caminho.append((
+            MODELO["rotulos"][entrada],
+            entradas[MODELO["entradas"][entrada]],
+            "≤" if esquerda_escolhida else ">",
+            limite,
+        ))
+        no = esquerda if esquerda_escolhida else direita
+    return MODELO["nos"][no], caminho
+
+
+def observar(atual, seguinte):
+    diferenca = seguinte - atual
+    return int(diferenca >= 3 and 4 * diferenca >= max(atual, 1))
+
+
+def intervalo(inicio):
+    fim = inicio + timedelta(days=6)
+    return f"{inicio:%d/%m/%Y} a {fim:%d/%m/%Y}"
+
+
+def numero(valor):
+    return f"{valor:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def mostrar(cidade, semana, notificacoes, seguinte=None, observado=None):
+    prevista, caminho = prever(semana, notificacoes)
+    print(f"\n{cidade}")
+    print(f"Semana analisada  {intervalo(semana)}")
+    print(f"Semana prevista  {intervalo(semana + timedelta(days=7))}")
+    print(f"Notificações da semana analisada: {notificacoes[0]}")
+    print("Quatro semanas anteriores, da mais recente à mais antiga: " + ", ".join(map(str, notificacoes[1:])))
+    print(f"\nPrevisão da árvore: {ROTULOS[prevista]}")
+    print("\nCaminho da árvore")
+    for i, (entrada, valor, operador, limite) in enumerate(caminho, 1):
+        print(f"  {i}. {entrada} ({numero(valor)} {operador} {numero(limite)})")
+    if seguinte is not None:
+        print(f"\nNotificações da semana seguinte: {seguinte}")
+        observado = observar(notificacoes[0], seguinte) if observado is None else observado
+    if observado is not None:
+        print(f"Resultado observado: {ROTULOS[observado]}")
+        status = "Acerto" if prevista == observado else "Falso negativo" if observado == 1 else "Falso positivo"
+        print(f"Comparação com a observação: {status}")
+    return prevista
+
+
+def normalizar(texto):
+    limpo = unicodedata.normalize("NFD", texto.casefold())
+    return "".join(letra for letra in limpo if not unicodedata.combining(letra)).strip()
+
+
+def ler_site(arquivo):
+    with urlopen(SITE + arquivo, timeout=15) as resposta:
+        return json.load(resposta)
+
+
+def conferir_previsao(calculada, publicada):
+    if calculada == publicada:
+        print(f"\nConferência concluída. A previsão coincide com a do painel ({ROTULOS[publicada]}).")
+        return 0
+    print(f"\nDivergência. O painel prevê {ROTULOS[publicada]}.")
+    return 1
+
+
+def conferir_site(nome, semana):
+    painel = ler_site("painel.json")
+    consulta = normalizar(nome)
+    municipios = painel["municipios"]
+    codigo = next(
+        (id_ibge for id_ibge, cidade in municipios.items()
+         if consulta in (id_ibge, normalizar(cidade["nome"]), normalizar(cidade["bruto"]))),
+        None,
+    )
+    if codigo is None:
+        raise ValueError(f"município desconhecido no painel: {nome}")
+    cidade = municipios[codigo]
+    if semana.isoformat() not in cidade["semanas"]:
+        raise ValueError(f"a semana {semana} está fora do recorte publicado para {cidade['nome']}")
+    serie = dict(painel["historico"][codigo])
+    try:
+        notificacoes = [serie[(semana - timedelta(weeks=i)).isoformat()] for i in range(5)]
+    except KeyError:
+        raise ValueError("o painel não tem as cinco semanas de histórico desse caso") from None
+    caso = ler_site(f"semanas/{semana.isoformat()}.json")["cidades"][codigo]
+    if notificacoes[0] != caso["contagem"]:
+        raise ValueError("a contagem da semana analisada diverge entre os arquivos publicados")
+    calculada = mostrar(cidade["nome"], semana, notificacoes, caso["seguinte"], caso["observada"])
+    return conferir_previsao(calculada, caso["prevista"])
+
+
+def perguntar(mensagem, converter):
+    while True:
+        try:
+            return converter(input(mensagem).strip())
+        except argparse.ArgumentTypeError as erro:
+            print(erro)
+
+
+def criar_parser():
+    parser = argparse.ArgumentParser(description=__doc__)
+    comandos = parser.add_subparsers(dest="comando")
+    comandos.add_parser("demo", help="executa um caso histórico sem internet")
+    simulacao = comandos.add_parser("simular", help="executa a árvore com contagens informadas por você")
+    simulacao.add_argument("--semana", type=segunda_feira, metavar="AAAA-MM-DD", help="segunda-feira da semana analisada")
+    simulacao.add_argument(
+        "--notificacoes", nargs=5, type=contagem, metavar=("ATUAL", "ANT1", "ANT2", "ANT3", "ANT4"),
+        help="contagem atual e as quatro anteriores, da mais recente à mais antiga",
+    )
+    simulacao.add_argument("--observado", type=contagem, help="informe a contagem da semana seguinte para comparar")
+    online = comandos.add_parser("conferir-site", help="busca o caso publicado e recalcula sua previsão")
+    online.add_argument("--municipio", default=DEMONSTRACAO["municipio"], help="nome ou código IBGE de seis dígitos")
+    online.add_argument("--semana", type=segunda_feira, default=DEMONSTRACAO["semana"], metavar="AAAA-MM-DD")
+    return parser
+
+
+def main():
+    parser = criar_parser()
+    args = parser.parse_args()
+    try:
+        if args.comando == "simular":
+            semana = args.semana or perguntar("Segunda-feira da semana analisada (AAAA-MM-DD): ", segunda_feira)
+            notificacoes = args.notificacoes
+            if notificacoes is None:
+                notificacoes = [perguntar("Notificações na semana analisada: ", contagem)]
+                for i in range(1, 5):
+                    notificacoes.append(perguntar(f"Notificações na semana -{i}: ", contagem))
+                if args.observado is None:
+                    args.observado = perguntar(
+                        "Notificações da semana seguinte (Enter para pular): ",
+                        lambda texto: contagem(texto) if texto else None,
+                    )
+            mostrar("Simulação acadêmica", semana, notificacoes, args.observado)
+            return 0
+        if args.comando == "conferir-site":
+            return conferir_site(args.municipio, args.semana)
+        caso = DEMONSTRACAO
+        prevista = mostrar(
+            caso["nome"], segunda_feira(caso["semana"]), caso["notificacoes"], caso["seguinte"], caso["observada"],
+        )
+        return conferir_previsao(prevista, caso["prevista"])
+    except OSError as erro:
+        parser.exit(1, f"Não foi possível consultar o painel publicado: {getattr(erro, 'reason', erro)}\n")
+    except (ValueError, OverflowError) as erro:
+        parser.exit(1, f"Não foi possível executar o teste: {erro}\n")
+    except (EOFError, KeyboardInterrupt):
+        parser.exit(1, "\nTeste encerrado.\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
