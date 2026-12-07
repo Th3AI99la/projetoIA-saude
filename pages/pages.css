@@ -72,6 +72,7 @@ a { color: var(--dengue-azul); }
 .abas button[aria-selected="true"] { border-bottom: 2px solid var(--dengue-amarelo); color: var(--dengue-amarelo); }
 
 #explorar, #avaliacao { display: grid; gap: .7rem; }
+#avaliacao .dengue-periodos li + li { margin-block-start: .5rem; }
 .painel-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .painel-colunas.principal { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 .painel-cartao {
